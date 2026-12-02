@@ -1,0 +1,54 @@
+{
+  "name": "@neup/drive",
+  "version": "0.1.0",
+  "description": "Neup Drive upload SDK for Expo and Next.js applications",
+  "sdkPlatforms": {
+    "expo": {
+      "entry": "expo/index.ts",
+      "dependencies": {},
+      "peerDependencies": {
+        "@expo/vector-icons": ">=14",
+        "expo": ">=54",
+        "expo-file-system": ">=54",
+        "react": ">=18",
+        "react-native": ">=0.76",
+        "react-native-safe-area-context": ">=5"
+      },
+      "peerDependenciesMeta": {
+        "@expo/vector-icons": { "optional": true },
+        "expo": { "optional": true },
+        "expo-file-system": { "optional": true },
+        "react-native": { "optional": true },
+        "react-native-safe-area-context": { "optional": true }
+      }
+    },
+    "nextjs": {
+      "entry": "nextjs/index.ts",
+      "dependencies": { "hash-wasm": "^4.12.0" },
+      "peerDependencies": { "react": ">=18", "react-dom": ">=18" }
+    }
+  },
+  "exports": {
+    "./expo": "./expo/index.ts",
+    "./nextjs": "./nextjs/index.ts"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.12.0"
+  },
+  "peerDependencies": {
+    "@expo/vector-icons": ">=14",
+    "expo": ">=54",
+    "expo-file-system": ">=54",
+    "react": ">=18",
+    "react-dom": ">=18",
+    "react-native": ">=0.76",
+    "react-native-safe-area-context": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "@expo/vector-icons": { "optional": true },
+    "expo": { "optional": true },
+    "expo-file-system": { "optional": true },
+    "react-native": { "optional": true },
+    "react-native-safe-area-context": { "optional": true }
+  }
+}
