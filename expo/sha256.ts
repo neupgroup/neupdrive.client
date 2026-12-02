@@ -147,7 +147,7 @@ export class SHA256 {
  * Helper to hash a File using streams
  */
 export async function hashFile(
-  file: Blob,
+  file: { size: number; slice(start?: number, end?: number): { bytes(): Promise<Uint8Array> } },
   onProgress?: (progress: number) => void
 ): Promise<string> {
   const sha256 = new SHA256();
@@ -159,10 +159,10 @@ export async function hashFile(
   
   while (offset < total) {
     const slice = file.slice(offset, offset + chunkSize);
-    const buffer = await slice.arrayBuffer();
-    sha256.update(buffer);
+    const bytes = await slice.bytes();
+    sha256.update(bytes);
     
-    offset += buffer.byteLength;
+    offset += bytes.byteLength;
     if (onProgress) {
       onProgress(Math.min(100, (offset / total) * 100));
     }

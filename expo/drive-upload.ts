@@ -1,4 +1,5 @@
-import type { File } from 'expo-file-system';
+import ReactNativeBlobUtil from 'react-native-blob-util';
+import { File, Paths } from 'expo-file-system';
 import { hashFile } from './sha256';
 
 type UploadInitResponse = {
@@ -46,31 +47,32 @@ async function uploadChunks(file: File, session: UploadInitResponse, fileHash: s
   const chunkSize = 5 * 1024 * 1024;
   let uploadedBytes = 0;
   let chunkIndex = 0;
-  while (uploadedBytes < file.size) {
-    const end = Math.min(uploadedBytes + chunkSize, file.size);
-    const chunk = file.slice(uploadedBytes, end);
-    const response = await fetch(session.upload_endpoint, {
-      method: 'PUT',
-      headers: {
+  const temporaryChunkPath = `${Paths.cache.uri}drive-upload-${Date.now()}.chunk`;
+  try {
+    while (uploadedBytes < file.size) {
+      const end = Math.min(uploadedBytes + chunkSize, file.size);
+      await ReactNativeBlobUtil.fs.slice(file.uri, temporaryChunkPath, uploadedBytes, end);
+      const response = await ReactNativeBlobUtil.fetch('PUT', session.upload_endpoint, {
         'x-upload-session-id': session.upload_session_id,
         'x-file-hash': fileHash,
         'x-upload-token': encodeUploadToken(session.signed_upload_token),
         'x-chunk-index': String(chunkIndex),
         'Content-Range': `bytes ${uploadedBytes}-${end - 1}/${file.size}`,
         'Content-Type': 'application/octet-stream',
-      },
-      body: chunk,
-    });
-    const responseText = await response.text();
-    let responseBody: unknown = responseText;
-    try { responseBody = responseText ? JSON.parse(responseText) : null; } catch { /* Keep the CDN response text. */ }
-    if (!response.ok || (responseBody && typeof responseBody === 'object' && 'success' in responseBody && responseBody.success === false)) {
-      const detail = responseBody && typeof responseBody === 'object' && 'error' in responseBody && typeof responseBody.error === 'string' ? responseBody.error : `Upload failed (${response.status}).`;
-      throw new Error(detail);
+      }, ReactNativeBlobUtil.wrap(temporaryChunkPath));
+      const responseText = response.data;
+      let responseBody: unknown = responseText;
+      try { responseBody = responseText ? JSON.parse(responseText) : null; } catch { /* Keep the CDN response text. */ }
+      if (response.info().status < 200 || response.info().status >= 300 || (responseBody && typeof responseBody === 'object' && 'success' in responseBody && responseBody.success === false)) {
+        const detail = responseBody && typeof responseBody === 'object' && 'error' in responseBody && typeof responseBody.error === 'string' ? responseBody.error : `Upload failed (${response.info().status}).`;
+        throw new Error(detail);
+      }
+      uploadedBytes = end;
+      chunkIndex += 1;
+      onProgress(10 + Math.floor((uploadedBytes / file.size) * 90));
     }
-    uploadedBytes += chunk.size;
-    chunkIndex += 1;
-    onProgress(10 + Math.floor((uploadedBytes / file.size) * 90));
+  } finally {
+    await ReactNativeBlobUtil.fs.unlink(temporaryChunkPath).catch(() => undefined);
   }
   onProgress(100);
 }
